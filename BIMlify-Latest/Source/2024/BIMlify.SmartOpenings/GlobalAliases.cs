@@ -1,0 +1,12 @@
+global using Form = System.Windows.Forms.Form;
+global using Control = System.Windows.Forms.Control;
+global using Panel = System.Windows.Forms.Panel;
+global using ComboBox = System.Windows.Forms.ComboBox;
+global using Color = System.Drawing.Color;
+global using Rectangle = System.Drawing.Rectangle;
+global using View = Autodesk.Revit.DB.View;
+global using Document = Autodesk.Revit.DB.Document;
+global using InvalidOperationException = System.InvalidOperationException;
+global using IOException = System.IO.IOException;
+global using TaskDialog = Autodesk.Revit.UI.TaskDialog;
+global using ArgumentException = System.ArgumentException;
