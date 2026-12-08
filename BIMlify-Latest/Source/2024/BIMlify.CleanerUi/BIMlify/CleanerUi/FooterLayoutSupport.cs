@@ -24,6 +24,8 @@ public static class FooterLayoutSupport
 
 	private static readonly Font StatusFont = new Font("Segoe UI", 7f, FontStyle.Regular);
 
+	private static readonly Color FooterGold = Color.FromArgb(214, 171, 61);
+
 	internal static void ExcludeDashboardFooter(Control footer)
 	{
 		if (footer != null)
@@ -142,6 +144,10 @@ public static class FooterLayoutSupport
 			Panel[] array = (from panel in All(form).OfType<Panel>()
 				where panel.Visible && panel.Dock == DockStyle.Bottom && panel.Height >= 40 && panel.Height <= 140 && !DashboardFooters.TryGetValue(panel, out var _)
 				select panel).ToArray();
+			foreach (Panel footer in array)
+			{
+				EnsureGoldFooterBottomBorder(footer);
+			}
 			foreach (Panel footer in array)
 			{
 				Label[] array2 = (from label4 in All(footer).OfType<Label>()
@@ -274,5 +280,31 @@ public static class FooterLayoutSupport
 		{
 			state.Running = false;
 		}
+	}
+
+	private static void EnsureGoldFooterBottomBorder(Panel footer)
+	{
+		if (footer == null || footer.IsDisposed || footer.ClientSize.Width < 2 || footer.ClientSize.Height < 2)
+		{
+			return;
+		}
+		bool exists = footer.Controls.Cast<Control>().Any((Control control) => control.Visible && control.Height <= 2 && control.Top >= footer.ClientSize.Height - 2 && control.Left <= 1 && control.Right >= footer.ClientSize.Width - 1 && (control.BackColor.ToArgb() == FooterGold.ToArgb() || control.BackColor.ToArgb() == Color.FromArgb(204, 158, 54).ToArgb() || control.BackColor.ToArgb() == Color.FromArgb(198, 151, 42).ToArgb()));
+		if (exists)
+		{
+			return;
+		}
+		Panel line = new Panel
+		{
+			Name = "BIMlifyFooterGoldBottomBorder",
+			BackColor = FooterGold,
+			Height = 1,
+			Left = 0,
+			Top = footer.ClientSize.Height - 1,
+			Width = footer.ClientSize.Width,
+			Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
+			TabStop = false
+		};
+		footer.Controls.Add(line);
+		line.BringToFront();
 	}
 }
