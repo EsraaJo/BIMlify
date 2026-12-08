@@ -5962,9 +5962,6 @@ internal static class BimQualitySuite
 				ForeColor = foreColor,
 				BackColor = backColor
 			};
-			Button exportSelectedDwg = DashboardEnhancements.CreateSettingsStyleButton("Export DWG", DialogResult.None);
-			exportSelectedDwg.Size = new Size(96, 24);
-			exportSelectedDwg.Margin = Padding.Empty;
 			CheckedListBox list = new CheckedListBox
 			{
 				Left = 4,
@@ -6266,7 +6263,6 @@ internal static class BimQualitySuite
 			Action updateSelectionSummary = () =>
 			{
 				int count = list.CheckedItems.Count;
-				exportSelectedDwg.Enabled = count > 0 && export.Enabled;
 				bool combineSheets = combine.Checked && !dwgOnly.Checked;
 				sheetsLabel.Text = "SHEETS TO EXPORT (" + availableSheets.Count.ToString(CultureInfo.InvariantCulture) + ")";
 				selectionSummary.Text = count.ToString(CultureInfo.InvariantCulture) + " sheet(s) selected  ·  " + (dwgOnly.Checked ? "DWG only" : (combineSheets ? "One combined PDF" : "Separate PDFs"));
@@ -6422,25 +6418,25 @@ internal static class BimQualitySuite
 						LoadPreset(defaultPresetPath);
 					}
 				};
-				Action<bool> submitExport = (bool forceDwgOnly) =>
+				EventHandler value = (object s, EventArgs e) =>
 				{
 					//IL_009e: Unknown result type (might be due to invalid IL or missing references)
 					List<PdfSheetInfo> list2 = list.CheckedItems.Cast<PdfSheetInfo>().ToList();
 					if (list2.Count == 0 || !Directory.Exists(folder.Text))
 					{
-						DashboardEnhancements.ShowSettingsStyleMessage(form, forceDwgOnly ? "DWG Export" : "PDF Batch Export", (list2.Count == 0) ? "Select at least one sheet." : "Choose an existing output folder.");
+						DashboardEnhancements.ShowSettingsStyleMessage(form, "PDF Batch Export", (list2.Count == 0) ? "Select at least one sheet." : "Choose an existing output folder.");
 					}
 					else
 					{
 						PdfExportRequest arg = new PdfExportRequest
 						{
 							OpenOutputFolder = openOutputFolder.Checked,
-							ExportDwg = forceDwgOnly || exportDwg.Checked || dwgOnly.Checked,
-							DwgOnly = forceDwgOnly || dwgOnly.Checked,
+							ExportDwg = exportDwg.Checked || dwgOnly.Checked,
+							DwgOnly = dwgOnly.Checked,
 							DwgVersion = dwgVersions[dwgVersion.SelectedIndex],
 							Folder = folder.Text,
 							Template = template.Text,
-							Combine = !forceDwgOnly && !dwgOnly.Checked && combine.Checked,
+							Combine = !dwgOnly.Checked && combine.Checked,
 							SheetIds = list2.Select((PdfSheetInfo x) => x.Id).ToList(),
 							PaperFormat = ((paper.SelectedIndex == 0) ? "Default" : Convert.ToString(paper.SelectedItem)),
 							Orientation = Convert.ToString(orientation.SelectedItem),
@@ -6460,23 +6456,19 @@ internal static class BimQualitySuite
 							{
 								selectionSummary.Text = message;
 								export.Enabled = !busy;
-								exportSelectedDwg.Enabled = !busy && list.CheckedItems.Count > 0;
 								export.Text = (busy ? "Exporting…" : "Export");
-								exportSelectedDwg.Text = (busy && forceDwgOnly) ? "Exporting…" : "Export DWG";
 								form.UseWaitCursor = busy;
 							}
 						});
 					}
 				};
-				export.Click += (object s, EventArgs e) => submitExport(false);
-				exportSelectedDwg.Click += (object s, EventArgs e) => submitExport(true);
+				export.Click += value;
 				buttons.Controls.Add(button);
 				buttons.Controls.Add(export);
 				footer.Controls.Add(selectionSummary);
 				footer.Controls.Add(buttons);
 				selectionSummary.Top = (footer.Height - selectionSummary.Height) / 2;
 				page.Controls.Add(sheetHint);
-				page.Controls.Add(exportSelectedDwg);
 				page.Controls.Add(dwgOnly);
 				page.Controls.Add(openOutputFolder);
 				page.Controls.Add(dwgVersion);
@@ -6553,10 +6545,8 @@ internal static class BimQualitySuite
 					presetButton.SetBounds(clear.Right + 8, num7, 120, 28);
 					loadPresetButton.SetBounds(presetButton.Right + 8, num7, 120, 28);
 					sheetHint.SetBounds(sheetsLabel.Right + 12, sheetsLabel.Top, Math.Max(120, num - sheetsLabel.Right - num3 - 12), 18);
-					exportSelectedDwg.SetBounds(loadPresetButton.Right + 8, num7 + 2, 96, 24);
-					dwgOnly.SetBounds(exportSelectedDwg.Right + 8, num7 + 3, 132, 22);
-					int openFolderLeft = dwgOnly.Right + 8;
-					openOutputFolder.SetBounds(openFolderLeft, num7 + 3, Math.Max(160, Math.Min(260, num - num3 - openFolderLeft)), 22);
+					dwgOnly.SetBounds(loadPresetButton.Right + 16, num7 + 3, 132, 22);
+					openOutputFolder.SetBounds(dwgOnly.Right + 8, num7 + 3, 260, 22);
 					combine.Left = num2;
 					combine.Top = top;
 					exportDwg.Left = combine.Right + 18;
