@@ -1,0 +1,46 @@
+BIMlify
+END-USER LICENSE AGREEMENT (EULA)
+
+SMARTER BIM. SIMPLER WORK.
+
+Copyright © 2026 BIMlify – Esra’a E. Al-Johari. All rights reserved.
+
+1. Ownership and Intellectual Property
+BIMlify is a proprietary software add-in developed and owned by Esra’a E. Al-Johari. All intellectual property rights in the original software, source code, branding, interface designs, and documentation remain with their respective rights holders.
+
+2. License Grant
+The user is granted a limited, non-exclusive, non-transferable license to install and use BIMlify, subject to the applicable licensing terms.
+
+3. Free Trial
+BIMlify offers a free fifteen-day trial for evaluation purposes. Continued use after the trial period requires a valid license.
+
+4. Restrictions
+Except where expressly permitted by applicable law, users may not:
+- Copy, sell, sublicense, or redistribute the software without written authorization.
+- Reverse-engineer, decompile, or modify the software.
+- Remove copyright or ownership notices.
+- Circumvent licensing, activation, or trial restrictions.
+
+5. Disclaimer of Warranty
+BIMlify is provided “as is” without warranties, to the extent permitted by applicable law. Users are responsible for reviewing software-generated results and maintaining appropriate project backups.
+
+6. Limitation of Liability
+To the extent permitted by applicable law, the developer shall not be liable for indirect damages, data loss, project errors, or business interruptions resulting from the use of the software.
+
+7. Third-Party Software
+BIMlify is an independently developed add-in for Autodesk Revit. Autodesk and Revit are trademarks of their respective owners.
+
+8. Termination
+The license may be terminated if the user violates the terms of this agreement.
+
+9. Governing Law
+This agreement shall be governed by the applicable laws of the United Arab Emirates, subject to mandatory consumer protection laws.
+
+10. Contact Information
+Developer and Rights Holder: Esra’a E. Al-Johari
+Software: BIMlify
+Email: Ealjohari@yahoo.com
+
+By installing or using BIMlify, the user agrees to the terms of this agreement.
+
+© 2026 BIMlify. All rights reserved.
