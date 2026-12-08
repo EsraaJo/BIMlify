@@ -106,6 +106,8 @@ internal static class BimQualitySuite
 	{
 		internal bool ExportDwg;
 
+		internal bool DwgOnly;
+
 		internal ACADVersion DwgVersion = (ACADVersion)3;
 
 		internal bool OpenOutputFolder;
@@ -5172,12 +5174,12 @@ internal static class BimQualitySuite
 					}
 					PdfRequest = request;
 					_pdfExportProgress = progress;
-					string text = (request.ExportDwg ? "Exporting selected sheets to PDF and DWG…" : "Exporting selected sheets to PDF…");
+					string text = (request.DwgOnly ? "Exporting selected sheets to DWG…" : (request.ExportDwg ? "Exporting selected sheets to PDF and DWG…" : "Exporting selected sheets to PDF…"));
 					progress?.Invoke(text, arg2: true);
 					SetStatus(text);
 					ExportWindowState.Begin(_pdfOptionsForm);
-					int total = (request.Combine ? 1 : request.SheetIds.Count) + (request.ExportDwg ? request.SheetIds.Count : 0);
-					Indicator.StartExport(text, total, request.ExportDwg ? "PDF / DWG" : "PDF", (_pdfOptionsForm != null && !_pdfOptionsForm.IsDisposed) ? _pdfOptionsForm.Handle : IntPtr.Zero);
+					int total = (request.DwgOnly ? 0 : (request.Combine ? 1 : request.SheetIds.Count)) + (request.ExportDwg ? request.SheetIds.Count : 0);
+					Indicator.StartExport(text, total, request.DwgOnly ? "DWG" : (request.ExportDwg ? "PDF / DWG" : "PDF"), (_pdfOptionsForm != null && !_pdfOptionsForm.IsDisposed) ? _pdfOptionsForm.Handle : IntPtr.Zero);
 					try
 					{
 						_handler.Request(tool);
@@ -5951,6 +5953,15 @@ internal static class BimQualitySuite
 				ForeColor = foreColor,
 				BackColor = backColor
 			};
+			GoldCheckBox dwgOnly = new GoldCheckBox
+			{
+				Text = "Export DWG only",
+				Width = 132,
+				Height = 22,
+				Font = new Font("Segoe UI", 8f),
+				ForeColor = foreColor,
+				BackColor = backColor
+			};
 			CheckedListBox list = new CheckedListBox
 			{
 				Left = 4,
@@ -6044,8 +6055,15 @@ internal static class BimQualitySuite
 			};
 			exportDwg.CheckedChanged += (object sender, EventArgs args) =>
 			{
-				dwgVersion.Enabled = exportDwg.Checked;
-				dwgVersionLabel.Enabled = exportDwg.Checked;
+				dwgVersion.Enabled = exportDwg.Checked || dwgOnly.Checked;
+				dwgVersionLabel.Enabled = exportDwg.Checked || dwgOnly.Checked;
+			};
+			dwgOnly.CheckedChanged += (object sender, EventArgs args) =>
+			{
+				combine.Enabled = !dwgOnly.Checked;
+				exportDwg.Enabled = !dwgOnly.Checked;
+				dwgVersion.Enabled = exportDwg.Checked || dwgOnly.Checked;
+				dwgVersionLabel.Enabled = exportDwg.Checked || dwgOnly.Checked;
 			};
 			Label printLabel = new Label
 			{
@@ -6245,8 +6263,9 @@ internal static class BimQualitySuite
 			Action updateSelectionSummary = () =>
 			{
 				int count = list.CheckedItems.Count;
+				bool combineSheets = combine.Checked && !dwgOnly.Checked;
 				sheetsLabel.Text = "SHEETS TO EXPORT (" + availableSheets.Count.ToString(CultureInfo.InvariantCulture) + ")";
-				selectionSummary.Text = count.ToString(CultureInfo.InvariantCulture) + " sheet(s) selected  ·  " + (combine.Checked ? "One combined PDF" : "Separate PDFs");
+				selectionSummary.Text = count.ToString(CultureInfo.InvariantCulture) + " sheet(s) selected  ·  " + (dwgOnly.Checked ? "DWG only" : (combineSheets ? "One combined PDF" : "Separate PDFs"));
 				PdfSheetInfo pdfSheetInfo = list.CheckedItems.Cast<PdfSheetInfo>().FirstOrDefault();
 				if (pdfSheetInfo == null)
 				{
@@ -6254,14 +6273,14 @@ internal static class BimQualitySuite
 				}
 				else
 				{
-					string number = (combine.Checked ? "Sheets" : pdfSheetInfo.Number);
-					string name = (combine.Checked ? "" : pdfSheetInfo.Name);
+					string number = (combineSheets ? "Sheets" : pdfSheetInfo.Number);
+					string name = (combineSheets ? "" : pdfSheetInfo.Name);
 					string fileName = ExpandPdfName(template.Text, projectName, DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), number, name);
-					if (!combine.Checked && list.CheckedItems.Cast<PdfSheetInfo>().Count((PdfSheetInfo sheet) => string.Equals(ExpandPdfName(template.Text, projectName, DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), sheet.Number, sheet.Name), fileName, StringComparison.OrdinalIgnoreCase)) > 1)
+					if (!combineSheets && list.CheckedItems.Cast<PdfSheetInfo>().Count((PdfSheetInfo sheet) => string.Equals(ExpandPdfName(template.Text, projectName, DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), sheet.Number, sheet.Name), fileName, StringComparison.OrdinalIgnoreCase)) > 1)
 					{
 						fileName = SafeFileName(fileName + "-" + pdfSheetInfo.Number);
 					}
-					preview.Text = "Preview: " + fileName + ".pdf" + (combine.Checked ? "" : ("  (example: " + pdfSheetInfo.Number + ")"));
+					preview.Text = "Preview: " + fileName + (dwgOnly.Checked ? ".dwg" : ".pdf") + (combineSheets ? "" : ("  (example: " + pdfSheetInfo.Number + ")"));
 				}
 			};
 			template.TextChanged += (object s, EventArgs e) =>
@@ -6269,6 +6288,10 @@ internal static class BimQualitySuite
 				updateSelectionSummary();
 			};
 			combine.CheckedChanged += (object s, EventArgs e) =>
+			{
+				updateSelectionSummary();
+			};
+			dwgOnly.CheckedChanged += (object s, EventArgs e) =>
 			{
 				updateSelectionSummary();
 			};
@@ -6291,7 +6314,7 @@ internal static class BimQualitySuite
 				using FolderBrowserDialog folderBrowserDialog = new FolderBrowserDialog
 				{
 					SelectedPath = folder.Text,
-					Description = "Choose the location for a new export folder containing PDF and DWG subfolders"
+		Description = "Choose the location for a new export folder containing the selected output format"
 				};
 				if (folderBrowserDialog.ShowDialog(form) == DialogResult.OK)
 				{
@@ -6323,7 +6346,7 @@ internal static class BimQualitySuite
 				string defaultPresetPath = (presetButton.Enabled ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BIMlify", "Export Presets", BitConverter.ToString(sHA.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "") + ".xml") : null);
 				string activePresetPath = defaultPresetPath;
 				choices = new ComboBox[4] { paper, orientation, color, placement };
-				flags = new CheckBox[9] { combine, exportDwg, hideCrop, raster, hideScopes, hidePlanes, hideTags, thinHalftone, maskLines };
+				flags = new CheckBox[10] { combine, exportDwg, hideCrop, raster, hideScopes, hidePlanes, hideTags, thinHalftone, maskLines, dwgOnly };
 				presetButton.Click += (object sender, EventArgs args) =>
 				{
 					try
@@ -6408,11 +6431,12 @@ internal static class BimQualitySuite
 						PdfExportRequest arg = new PdfExportRequest
 						{
 							OpenOutputFolder = openOutputFolder.Checked,
-							ExportDwg = exportDwg.Checked,
+							ExportDwg = exportDwg.Checked || dwgOnly.Checked,
+							DwgOnly = dwgOnly.Checked,
 							DwgVersion = dwgVersions[dwgVersion.SelectedIndex],
 							Folder = folder.Text,
 							Template = template.Text,
-							Combine = combine.Checked,
+							Combine = !dwgOnly.Checked && combine.Checked,
 							SheetIds = list2.Select((PdfSheetInfo x) => x.Id).ToList(),
 							PaperFormat = ((paper.SelectedIndex == 0) ? "Default" : Convert.ToString(paper.SelectedItem)),
 							Orientation = Convert.ToString(orientation.SelectedItem),
@@ -6445,6 +6469,7 @@ internal static class BimQualitySuite
 				footer.Controls.Add(buttons);
 				selectionSummary.Top = (footer.Height - selectionSummary.Height) / 2;
 				page.Controls.Add(sheetHint);
+				page.Controls.Add(dwgOnly);
 				page.Controls.Add(openOutputFolder);
 				page.Controls.Add(dwgVersion);
 				page.Controls.Add(dwgVersionLabel);
@@ -6520,7 +6545,8 @@ internal static class BimQualitySuite
 					presetButton.SetBounds(clear.Right + 8, num7, 120, 28);
 					loadPresetButton.SetBounds(presetButton.Right + 8, num7, 120, 28);
 					sheetHint.SetBounds(sheetsLabel.Right + 12, sheetsLabel.Top, Math.Max(120, num - sheetsLabel.Right - num3 - 12), 18);
-					openOutputFolder.SetBounds(loadPresetButton.Right + 16, num7 + 3, 260, 22);
+					dwgOnly.SetBounds(loadPresetButton.Right + 16, num7 + 3, 132, 22);
+					openOutputFolder.SetBounds(dwgOnly.Right + 8, num7 + 3, 260, 22);
 					combine.Left = num2;
 					combine.Top = top;
 					exportDwg.Left = combine.Right + 18;
@@ -10520,7 +10546,10 @@ internal static class BimQualitySuite
 		request.ResultFolder = text2;
 		string pdfFolder = Path.Combine(text2, "PDF");
 		string dwgFolder = Path.Combine(text2, "DWG");
-		Directory.CreateDirectory(pdfFolder);
+		if (!request.DwgOnly)
+		{
+			Directory.CreateDirectory(pdfFolder);
+		}
 		if (request.ExportDwg)
 		{
 			Directory.CreateDirectory(dwgFolder);
@@ -10550,11 +10579,11 @@ internal static class BimQualitySuite
 		}
 		string text6 = ExpandPdfName(request.Template, project, date, "Sheets", "");
 		List<string> list2 = new List<string>();
-		if (request.Combine)
+		if (!request.DwgOnly && request.Combine)
 		{
 			list2.Add(Path.Combine(pdfFolder, text6 + ".pdf"));
 		}
-		else
+		else if (!request.DwgOnly)
 		{
 			list2.AddRange(list.Select((ViewSheet sheet) => Path.Combine(pdfFolder, plannedNames[((Element)sheet).Id.Value] + ".pdf")));
 		}
@@ -10569,9 +10598,9 @@ internal static class BimQualitySuite
 			throw new IOException("Output already exists. Choose another output folder or naming template: " + text7);
 		}
 		int num3 = 0;
-		int total = (request.Combine ? 1 : list.Count) + (request.ExportDwg ? list.Count : 0);
-		Indicator.SetStage("Exporting PDF…");
-		if (request.Combine)
+		int total = (request.DwgOnly ? 0 : (request.Combine ? 1 : list.Count)) + (request.ExportDwg ? list.Count : 0);
+		Indicator.SetStage(request.DwgOnly ? "Exporting DWG…" : "Exporting PDF…");
+		if (!request.DwgOnly && request.Combine)
 		{
 			string text8 = text6;
 			PDFExportOptions val = BuildPdfOptions(request);
@@ -10595,7 +10624,7 @@ internal static class BimQualitySuite
 			num3 = 1;
 			Indicator.SetProgress(num3, total, "Combined PDF completed.");
 		}
-		else
+		else if (!request.DwgOnly)
 		{
 			foreach (ViewSheet item2 in list)
 			{
@@ -10686,8 +10715,8 @@ internal static class BimQualitySuite
 				((IDisposable)val3)?.Dispose();
 			}
 		}
-		string text13 = (request.Combine ? (list.Count.ToString(CultureInfo.InvariantCulture) + " sheet(s) combined into one PDF") : (num3.ToString(CultureInfo.InvariantCulture) + " PDF file(s)"));
-		return "Export completed: " + text13 + ((num4 > 0) ? (" and " + num4.ToString(CultureInfo.InvariantCulture) + " DWG file(s)") : "") + " in " + pdfFolder + (request.ExportDwg ? (" and " + dwgFolder + " (" + ((object)request.DwgVersion/*cast due to constrained. prefix*/).ToString().Replace("R", "DWG ") + ")") : "") + ".";
+		string text13 = (request.DwgOnly ? (num4.ToString(CultureInfo.InvariantCulture) + " DWG file(s)") : (request.Combine ? (list.Count.ToString(CultureInfo.InvariantCulture) + " sheet(s) combined into one PDF") : (num3.ToString(CultureInfo.InvariantCulture) + " PDF file(s)")));
+		return "Export completed: " + text13 + " in " + (request.DwgOnly ? dwgFolder : pdfFolder) + (request.ExportDwg && !request.DwgOnly ? (" and " + dwgFolder + " (" + ((object)request.DwgVersion/*cast due to constrained. prefix*/).ToString().Replace("R", "DWG ") + ")") : (request.DwgOnly ? (" (" + ((object)request.DwgVersion/*cast due to constrained. prefix*/).ToString().Replace("R", "DWG ") + ")") : "")) + ".";
 	}
 
 	private static PDFExportOptions BuildPdfOptions(PdfExportRequest request)
