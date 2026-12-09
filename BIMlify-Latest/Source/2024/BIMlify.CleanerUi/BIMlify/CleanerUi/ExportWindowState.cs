@@ -21,6 +21,10 @@ internal static class ExportWindowState
 		{
 			return;
 		}
+		if (form.WindowState != FormWindowState.Normal)
+		{
+			form.WindowState = FormWindowState.Normal;
+		}
 		State value = States.GetValue(form, (Form window) =>
 		{
 			State result = new State();
