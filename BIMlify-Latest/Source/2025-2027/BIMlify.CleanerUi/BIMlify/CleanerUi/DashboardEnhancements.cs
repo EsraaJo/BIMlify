@@ -3268,6 +3268,10 @@ public static class DashboardEnhancements
 			}));
 		};
 		bool initialized = false;
+		form.FormClosed += (object sender, FormClosedEventArgs args) =>
+		{
+			workspaceWindowState = FormWindowState.Normal;
+		};
 		form.Shown += (object sender, EventArgs args) =>
 		{
 			if (form.MaximizeBox && form.Width >= 850 && form.Height >= 550)
