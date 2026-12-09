@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>BIMlify</Name>
+    <Assembly>./BIMlify.Revit2024.HeaderFix.QuickBarFix.dll</Assembly>
+    <AddInId>3F3C4D9B-33F3-42BF-BF51-1365B403E722</AddInId>
+    <FullClassName>BIMlify.App</FullClassName>
+    <VendorId>BMLF</VendorId>
+    <VendorDescription>BIMlify Revit tools</VendorDescription>
+  </AddIn>
+</RevitAddIns>
+
