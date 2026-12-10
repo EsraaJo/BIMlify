@@ -32,8 +32,7 @@ public sealed class App : IExternalApplication
 		catch
 		{
 		}
-		app.CreateRibbonTab("BIMlify");
-		RibbonPanel val = app.CreateRibbonPanel("BIMlify", "BIMlify Tools");
+		RibbonPanel val = app.CreateRibbonPanel("Add-Ins", "BIMlify Tools");
 		string location = typeof(App).Assembly.Location;
 		var help = new ContextualHelp(ContextualHelpType.Url, "https://bimlify-privacy-policy.sparsemodel64.chatgpt.site/guide/");
 		var dashboardData = Button(location, "Dashboard", "BIMlify", typeof(DashboardCommand), "bimlify.png", "Open the BIMlify tool center");
